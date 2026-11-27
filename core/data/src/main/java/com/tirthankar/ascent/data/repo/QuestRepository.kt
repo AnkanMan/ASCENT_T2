@@ -37,6 +37,7 @@ import com.tirthankar.ascent.engine.PenaltyRules
 import com.tirthankar.ascent.engine.QuestRewardInput
 import com.tirthankar.ascent.engine.QuestTags
 import com.tirthankar.ascent.engine.Realm
+import com.tirthankar.ascent.engine.RecoveryRules
 import com.tirthankar.ascent.engine.RewardCalculator
 import com.tirthankar.ascent.engine.RewardContext
 import com.tirthankar.ascent.engine.SafetyRules
@@ -404,20 +405,27 @@ class QuestRepository @Inject constructor(
             val growth = grown.first().second
             val totalXp = player.totalXp + reward.xp
             val levels = Leveling.change(player.level, totalXp)
-            val maxHp = DerivedStats.maxHp(stats)
-            val hpGain = (if (quest.kind == QuestKind.PENALTY) PenaltyRules.DONE_HP else 0) + PassiveRules.hpOnComplete(tags, allEffects)
+            playerDao.upsertAttributes(grown.map { (a, g) -> a.copy(value = g.value, mastery = g.mastery) })
+            // Include STR/VIT mastery gained by this quest in the refill maximum.
+            val maxHp = DerivedStats.maxHp(playerDao.getAttributes().toStatBlock())
+            val hpGain = RecoveryRules.sleepHp(tags) +
+                (if (quest.kind == QuestKind.PENALTY) PenaltyRules.DONE_HP else 0) +
+                PassiveRules.hpOnComplete(tags, allEffects)
             // Equilibrium: finishing the rest-day Daily fills HP and MP, and +10% XP tomorrow.
             val restore = PassiveRules.restRestore(allEffects)?.takeIf {
                 isRestDay && quest.isDaily &&
                     questDao.getDailyObjectives(epoch).all { it.id == quest.id || it.status == QuestStatus.DONE }
             }
-            val newHp = if (restore != null) maxHp else (player.hp + hpGain).coerceAtMost(maxHp).coerceAtLeast(player.hp)
+            val newHp = RecoveryRules.levelUpHp(
+                if (restore != null) maxHp else (player.hp + hpGain).coerceAtMost(maxHp).coerceAtLeast(player.hp),
+                maxHp,
+                levels,
+            )
             val hp = newHp - player.hp
             val maxMp = DerivedStats.maxMp(stats)
             // Stillness (Ascetic, once a day): a meditation quest refills 25% of max MP.
             val stillness = if ("meditation" in tags && powers.triggerAutomatic(PowerHandlers.STILLNESS, today)) PowerRules.stillnessMp(maxMp) else 0
 
-            playerDao.upsertAttributes(grown.map { (a, g) -> a.copy(value = g.value, mastery = g.mastery) })
             playerDao.upsertPlayer(
                 player.copy(
                     totalXp = totalXp,

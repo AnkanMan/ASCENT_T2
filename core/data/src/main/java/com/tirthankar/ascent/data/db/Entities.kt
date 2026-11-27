@@ -154,7 +154,7 @@ data class QuestEntity(
     val completedDay: Long? = null,
     /** An item this completion dropped; such completions can't be undone. */
     val lootItemId: Long? = null,
-    /** HP this completion restored (penalty quests), taken back on undo. */
+    /** HP this completion restored (sleep, penalties and passives), taken back on undo. */
     @ColumnInfo(defaultValue = "0") val hpAwarded: Int = 0,
     /** Comma-separated tags (v3): social, paper, meditation, walk, … */
     @ColumnInfo(defaultValue = "") val tags: String = "",

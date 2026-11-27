@@ -21,6 +21,7 @@ import com.tirthankar.ascent.engine.ChapterTemplate
 import com.tirthankar.ascent.engine.DerivedStats
 import com.tirthankar.ascent.engine.Rarity
 import com.tirthankar.ascent.engine.Realm
+import com.tirthankar.ascent.engine.Stat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -252,8 +253,21 @@ class Phase3DataTest {
         assertFalse(g.bosses.attemptTrial(id, 20.0)) // one attempt per 4 weeks
         g.time.advance(Duration.ofDays(28))
         g.cycle.ensureUpToDate()
+        val player = g.db.playerDao().getPlayer()!!
+        val strength = g.db.playerDao().getAttributes().single { it.stat == Stat.STR }
+        g.db.playerDao().upsertPlayer(player.copy(
+            hp = 1,
+            totalXp = com.tirthankar.ascent.engine.XpCurve.totalXpToReach(player.level + 1) - 1,
+        ))
+        g.db.playerDao().upsertAttributes(listOf(strength.copy(
+            mastery = com.tirthankar.ascent.engine.Mastery.masteryToNext(strength.value) - 1,
+        )))
         assertTrue(g.bosses.attemptTrial(id, 16.0))
         assertEquals(BossStatus.WON, g.db.bossDao().getBoss(id)!!.status)
+        val after = g.db.playerDao().getPlayer()!!
+        assertTrue(after.level > player.level)
+        assertEquals(strength.value + 1, g.db.playerDao().getAttributes().single { it.stat == Stat.STR }.value)
+        assertEquals(DerivedStats.maxHp(g.db.playerDao().getAttributes().toStatBlock()), after.hp)
         assertTrue(g.lore.unlocked.first().any { it.id == "lore_trial_won" })
     }
 

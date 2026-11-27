@@ -189,13 +189,13 @@ class Phase4DataTest {
     fun `Recovery Aura makes a rest-day Daily restore 45 HP`() = runTest {
         val g = newGame()
         g.grant("recovery_aura")
-        g.update { it.copy(hp = 100) }
+        g.update { it.copy(hp = 100, level = 30) }
         g.time.advance(Duration.ofDays(3)) // Saturday, the default rest day
         g.cycle.ensureUpToDate()
         val saturday = wednesday + 3
         g.db.questDao().getKindOnDay(QuestKind.PENALTY, saturday).forEach { g.quests.complete(it.id) }
-        val hpBefore = g.player().hp
         g.completeDaily(saturday)
+        val hpBefore = g.player().hp
         g.nextDay()
         assertEquals(hpBefore + 45, g.player().hp)
     }

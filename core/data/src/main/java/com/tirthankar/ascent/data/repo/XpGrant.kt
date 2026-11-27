@@ -6,6 +6,8 @@ import com.tirthankar.ascent.data.db.PlayerEntity
 import com.tirthankar.ascent.data.db.XpEventEntity
 import com.tirthankar.ascent.data.db.XpSource
 import com.tirthankar.ascent.engine.Leveling
+import com.tirthankar.ascent.engine.DerivedStats
+import com.tirthankar.ascent.engine.RecoveryRules
 
 /**
  * Where an XP change came from, for the XP log (Phase 5, `xp_event`): the game [day],
@@ -55,6 +57,7 @@ internal suspend fun AscentDatabase.grantXp(xp: Long, emitted: MutableList<GameE
         level = levels.toLevel,
         freePoints = player.freePoints + levels.freePoints,
         skillPoints = player.skillPoints + levels.skillPoints,
+        hp = RecoveryRules.levelUpHp(player.hp, DerivedStats.maxHp(dao.getAttributes().toStatBlock()), levels),
     )
     dao.upsertPlayer(updated)
     logXp(xp, log)

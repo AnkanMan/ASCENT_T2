@@ -81,11 +81,14 @@ Each stat starts at 10 and shifts ±5 from the measurement, judged against your 
 **Derived values.**
 
 - Max HP = 100 + 5 × STR + 10 × VIT
+- Every level-up immediately refills HP to its current maximum, regardless of
+  XP source or how many levels are gained. Quest mastery growth is applied before
+  calculating this maximum. XP gains without a level-up do not grant this refill.
 - Max MP = 50 + 5 × INT + 3 × FOC
 - Critical chance = min(25%, 0.5% × AGI)
 - Cooldown reduction = min(40%, 1% × FOC)
 
-**HP** is your recovery state, not a life bar. You lose 15 for a missed Daily Quest and 10 for a night under 6 h of sleep. You regain 20 for a night of 7 h or more and 30 for completing a rest-day quest. Below 30% you enter Fatigue (see the adaptive engine). At 0 you "collapse": no XP is lost, and the next day becomes a mandatory recovery day.
+**HP** is your recovery state, not a life bar. You lose 15 for a missed Daily Quest and 10 for a night under 6 h of sleep. You regain 20 for a night of 7 h or more and 30 for completing a rest-day quest. Until Health Connect arrives, checking off a sleep quest manually confirms the sleep target and immediately restores 20 HP, capped at max HP. Sleep quests are recognized by their template, sleep tag or sleep/lights-out/bedtime title. Each completion pays once; undo removes only the HP actually restored. The rest-day Daily reward remains separate and arrives at reset. Sleep-loss penalties await Health Connect. Below 30% you enter Fatigue (see the adaptive engine). At 0 you "collapse": no XP is lost, and the next day becomes a mandatory recovery day.
 
 **MP** refills at every daily reset and is spent to activate powers.
 

@@ -19,6 +19,14 @@ are completed merely by implementing this phase.
       protected timer switching; engine/repository regression tests pass.
 - [x] Fix automatic side quests regenerating after completion on the same day;
       regression covers repeated refreshes, Done state and next-day issuance.
+- [x] Implement immediate +20 HP on sleep quest completion, max-HP cap and undo;
+      document manual confirmation before Health Connect.
+- [ ] Run sleep recovery regressions and `test assembleDebug` in a configured
+      Android environment; phone-check immediate healing and undo near max HP.
+- [x] Implement full HP on level-up for quests and all shared XP rewards,
+      including the maximum after simultaneous STR/VIT mastery growth.
+- [ ] Run level-up recovery regressions and build; phone-check quest and Study
+      Mode level-ups with depleted HP.
 - [x] Study Mode rules, additive Room v6 storage, daily quota, measured XP,
       persistent quotes, debrief/history and linked quest/planner integration.
 - [x] Study Mode special entry, full System page, orbital timer, timer guards,

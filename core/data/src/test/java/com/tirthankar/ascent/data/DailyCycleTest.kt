@@ -147,15 +147,17 @@ class DailyCycleTest {
     fun `a rest-day Daily restores HP`() = runTest {
         val g = newGame()
         val player = g.db.playerDao().getPlayer()!!
-        g.db.playerDao().upsertPlayer(player.copy(hp = 100))
+        // Keep XP away from a level-up so this isolates the rest-day reward.
+        g.db.playerDao().upsertPlayer(player.copy(hp = 100, level = 30))
         // Rest day defaults to Saturday: Wed → Sat.
         g.time.advance(Duration.ofDays(3))
         g.cycle.ensureUpToDate()
         val saturday = wednesday + 3
         // Friday's missed Daily left a penalty quest (Phase 3); finish it so only the rest day counts.
         g.db.questDao().getKindOnDay(com.tirthankar.ascent.data.db.QuestKind.PENALTY, saturday).forEach { g.quests.complete(it.id) }
-        val hpBefore = g.db.playerDao().getPlayer()!!.hp
         g.completeDaily(saturday)
+        // Sleep recovery is immediate; the separate rest-day reward arrives at reset.
+        val hpBefore = g.db.playerDao().getPlayer()!!.hp
         g.time.advance(Duration.ofDays(1))
         g.cycle.ensureUpToDate()
         assertEquals(hpBefore + 30, g.db.playerDao().getPlayer()!!.hp)

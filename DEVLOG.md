@@ -2190,3 +2190,64 @@ to go on. This is section B.
 - Existing week-of-use and earlier release/device exit checks remain open.
 - No GitHub commit attempted for this implementation.
 - Suggested commit: `Add Study Mode with daily quota, focus timer and XP rewards`.
+
+## 2026-11-27 — Immediate sleep quest recovery
+
+**Request and behavior**
+- Checking off a sleep quest now restores 20 HP immediately, capped at max HP.
+  Uses existing sleep recognition: generated template, stored/template sleep tag,
+  or sleep/lights-out/bedtime title. Manual check-off confirms the sleep target
+  until Health Connect arrives; no automatic sleep-loss penalty was added.
+- RecoveryRules holds the engine rule; QuestRepository grants it inside the
+  existing completion transaction alongside other HP rewards. DONE quests cannot
+  claim again. The existing hpAwarded ledger records actual healing, so undo
+  removes exactly that amount and re-completion grants it again.
+- Separate rest-day recovery still arrives at reset. No schema, dependencies,
+  permissions or player-data migration changed. Existing completed quests are
+  not retrospectively rewarded.
+
+**Validation**
+- Added engine tests for sleep/non-sleep recovery and repository regressions
+  for generated/manual/imported sleep quests, immediate healing, duplicate
+  completion, undo/re-completion, max-HP cap, no repeat payout at reset and
+  next-day recovery. Ordinary quests still grant no sleep HP.
+- Rest-day and Recovery Aura tests now measure their reset reward after quest
+  completion, keeping immediate sleep healing separate. SPEC and TODO updated.
+- `./gradlew test assembleDebug --offline` was attempted with external-cache
+  access, but no Gradle distribution or dependency cache was installed. Stopped
+  during the initial distribution download; compilation/tests/build did not run.
+  Automated verification and APK build remain open; no APK was refreshed.
+- Phone check after building: with HP at least 20 below max, tick the sleep
+  quest and confirm +20 immediately; reopen and confirm no repeat reward. Undo
+  restores the prior HP. Within 5 HP of max, completion heals only 5 and undo
+  removes only 5. Other quest completion should not trigger sleep recovery.
+- Suggested commit: `Restore 20 HP immediately when a sleep quest is completed`.
+
+## 2026-11-27 — Full HP on level-up
+
+- Every level-up now fills HP to the current maximum. Implemented the rule in
+  RecoveryRules and applied it to both QuestRepository and shared grantXp,
+  covering quests, Study Mode, planner bonuses, bosses, Gates, Trials, chapters
+  and Unbroken. Multi-level gains refill once; XP without leveling does not heal.
+- Quest completion persists mastery growth before calculating max HP, so STR/VIT
+  growth on the same completion is included in the refill. Sleep recovery remains
+  immediate; a simultaneous level-up fills HP rather than exceeding the maximum.
+- Winning Body Trials now applies mastery before its XP grant for the same reason;
+  the Trial regression checks simultaneous STR growth, leveling and full HP.
+- Added engine coverage and a shared-grant regression across XP sources for
+  single/multiple level-ups, depleted HP and zero/negative/non-leveling grants.
+  Extended the quest level-up test to verify full HP after simultaneous STR growth
+  and that undo remains unavailable. Fixed the sleep test's missing toStatBlock
+  extension import during review. SPEC and TODO reflect the new rule.
+- Pre-commit review against GitHub main: rest-day/Aura fixtures and the ordinary
+  quest no-healing test now stay away from level boundaries, isolating those
+  rewards from the new level-up refill. Commit destination confirmed by the user
+  as AnkanMan/ASCENT_T2 (the request initially called it Agent_T2).
+- Validation: attempted `./gradlew test assembleDebug --offline`; wrapper stopped
+  at its external Gradle cache lock with a read-only filesystem error. The Gradle
+  distribution/dependencies remain uninstalled from the prior attempt. Tests and
+  compilation are unverified; no APK refreshed. No schema/dependency changes.
+- Phone check after building: deplete HP, cross a level boundary by completing a
+  quest, and verify HP equals max immediately. Repeat through Study Mode XP.
+  A reward that does not level up should not refill HP (sleep still gives +20).
+- Suggested commit: `Refill HP to current maximum on every level-up`.

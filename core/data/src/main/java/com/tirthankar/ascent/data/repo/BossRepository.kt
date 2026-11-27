@@ -273,8 +273,9 @@ class BossRepository @Inject constructor(
             val record = boss.recordToBeat ?: 0.0
             if (BossRules.trialWon(result, record)) {
                 val player = db.playerDao().getPlayer() ?: return@withTransaction false
-                db.grantXp(BossRules.trialXp(player.level), emitted, XpLog(XpSource.TRIAL, today, time.now().toEpochMilli(), boss.id))
+                // A level-up refill must include any STR/VIT gained from the Trial.
                 payTrialMastery(boss.trialTemplate)
+                db.grantXp(BossRules.trialXp(player.level), emitted, XpLog(XpSource.TRIAL, today, time.now().toEpochMilli(), boss.id))
                 inventory.rollAndGrant(DropSource.BOSS, "trial:${boss.id}", "trial:${boss.publicId}")?.let(dropped::add)
                 dao.updateBoss(
                     boss.copy(status = BossStatus.WON, recordToBeat = result, lastAttemptDay = today, lastResult = result, defeatedDay = today, lastActivityDay = today),
